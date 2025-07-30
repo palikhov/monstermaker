@@ -22,7 +22,7 @@
 
 
 ## Support
-[дискорд](https://discord.com/invite/yrJqvCqU3w)
+[Телеграм](https://t.me/+Vzmr78ddJWcAqRuL)
 
 
 ## Licensing
