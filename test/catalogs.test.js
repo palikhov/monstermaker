@@ -29,7 +29,7 @@ for (const { id } of catalogs) {
 test("Localized catalogs preserve ability scores, challenge, saves and skills", () => {
 	for (const edition of ["5.1", "5.2"]) {
 		const original = data("srd-" + edition + "-en").vault;
-		const localized = data("srd-" + edition + (edition === "5.1" ? "-ru" : "-ru-en")).vault;
+		const localized = data("srd-" + edition + "-ru").vault;
 		for (const [i, { blueprint }] of original.entries()) {
 			const other = localized[i].blueprint;
 			assert.match(other.description.name, /[а-яё]/i);
@@ -39,11 +39,42 @@ test("Localized catalogs preserve ability scores, challenge, saves and skills", 
 			if (blueprint.actions.length) assert.ok(other.actions.length || other.reactions.length, blueprint.description.name);
 		}
 	}
-	const aboleth = data("srd-5.2-ru-en").vault[0].blueprint;
+	const aboleth = data("srd-5.2-ru").vault[0].blueprint;
 	assert.equal(aboleth.description.name, "Аболет");
 	assert.equal(aboleth.hp.average, 150);
 	assert.equal(aboleth.actions[1].name, "Щупальце");
-	assert.match(aboleth.actions[1].detail, /15 ft/);
+	assert.match(aboleth.actions[1].detail, /15 фт\./);
+});
+
+test("Russian SRD 5.2 translates every ability and preserves numbers, dice and DCs", () => {
+	const original = data("srd-5.2-en").vault;
+	const localized = data("srd-5.2-ru").vault;
+	const numbers = text => text.replaceAll("к", "d").match(/\d+d\d+(?:\s*[+−-]\s*\d+)?|\d+/g) || [];
+	const fields = ["traits", "actions", "bonus_actions", "reactions", "legendaryActions", "lairActions", "notes"];
+	for (const [i, { blueprint: source }] of original.entries()) {
+		const target = localized[i].blueprint;
+		const name = source.description.name;
+		assert.ok(fields.some(field => field !== "notes" && target[field].length), name);
+		for (const field of fields) {
+			const entries = target[field];
+			assert.ok(entries.length >= source[field].length, name + " " + field);
+			for (const [j, entry] of entries.entries()) {
+				const label = name + " " + field + " " + j;
+				assert.match(entry.detail, /[а-яё]/i, label);
+				assert.doesNotMatch((entry.name || "") + entry.detail, /[a-z#~@]/i, label);
+				const english = source[field][j];
+				if (!english) continue; // Additional reactions and coven magic from the SRD.
+				assert.deepEqual(numbers(entry.detail), numbers(english.detail), label);
+				assert.deepEqual([...entry.detail.matchAll(/КС (?:высвобождения |спасброска )?(\d+)/g)].map(m => m[1]),
+					[...english.detail.matchAll(/DC (\d+)/g)].map(m => m[1]), label);
+			}
+		}
+	}
+	const find = name => localized[original.findIndex(r => r.blueprint.description.name === name)].blueprint;
+	assert.match(find("Shrieker Fungus").reactions[0].detail, /300 фт\./);
+	assert.match(find("Night Hag").traits.find(t => t.name === "Магия ковена").detail, /КС спасброска 14/);
+	assert.match(find("Vrock").actions.find(t => t.name.includes("визг")).detail, /Демоны автоматически/);
+	assert.match(find("Unicorn").legendaryActions.find(t => t.name.includes("рог")).detail, /не провоцируя/);
 });
 
 test("Picker validates complete custom catalogs and rejects unknown sources", async () => {

@@ -150,7 +150,7 @@ try {
 	await page.fill("#catalog-search", "aboleth");
 	await page.check("#catalog-skip");
 	assert.ok(await confirm.isDisabled());
-	await page.selectOption("#catalog-source", "srd-5.2-ru-en");
+	await page.selectOption("#catalog-source", "srd-5.2-ru");
 	await page.fill("#catalog-search", "Аболет");
 	await confirm.click();
 	await dismiss("modal-imported-monsters");
@@ -184,6 +184,9 @@ try {
 	await dismiss("modal-imported-monsters");
 	const batch = (await download(".btn-export-to-json")).vault;
 	assert.equal(batch.length, 326);
+	const translated = batch.at(-2).blueprint;
+	assert.match(translated.actions[1].detail, /12 \(2к6 \+ 5\) дробящего урона/);
+	assert.match(translated.legendaryActions[1].detail, /восстанавливает/);
 	assert.deepEqual(batch[0], library.vault[0]);
 	assert.deepEqual(batch.slice(-3).map(row => row.blueprint.description.name), ["Аболет", "Аболет", "Ворон <b>1</b>"]);
 	assert.deepEqual(batch.slice(-3,-1).map(row => row.blueprint.hp.average), [135, 150]);

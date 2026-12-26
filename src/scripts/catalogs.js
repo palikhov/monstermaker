@@ -4,7 +4,7 @@ export const catalogs = [
 	{ id: "srd-5.1-en", title: "SRD 5.1 · English" },
 	{ id: "srd-5.1-ru", title: "SRD 5.1 · Русский" },
 	{ id: "srd-5.2-en", title: "SRD 5.2 · English" },
-	{ id: "srd-5.2-ru-en", title: "SRD 5.2 · Русские названия, описания на английском" }
+	{ id: "srd-5.2-ru", title: "SRD 5.2 · Русский" }
 ];
 
 // Validate the entire file before offering even a partial import.

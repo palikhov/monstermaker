@@ -16,7 +16,7 @@ import dartSass from "sass";
 import gulpSass from "gulp-sass";
 
 const sass = gulpSass(dartSass);
-const app = "2.1.0";
+const app = "2.1.1";
 
 /*
  * Purge all build content.
