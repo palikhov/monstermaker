@@ -6,7 +6,8 @@ import Router from '../router.js';
 import { readCollection } from '../imports.js';
 import Files from '../files.js';
 import Tracking from '../tracking.js';
-import SRD_MONSTERS from '../consts/srd_monsters.js';
+import { catalogs } from '../catalogs.js';
+import attachCatalogPicker from './CatalogPicker.js';
 
 /**
  * A component for managing a list of saved monsters.
@@ -20,6 +21,7 @@ class PanelVault extends Component {
 	constructor(options) {
 		super(options);
 
+		this.data.catalogs = catalogs;
 		this.data.monsters = this.vaultRows();
 		this.table = null;
 	}
@@ -172,16 +174,12 @@ class PanelVault extends Component {
 			Tracking.sendEvent('vault', 'click-import-json');
 		}.bind(this));
 
-		// Import SRD monsters into the vault
-		$(this.el).on("click", ".btn-import-srd", function() {
-			$("#modal-import-srd-monsters").modal("show");
-		});
-
-		// Import srd monsters into the vault
-		$(this.el).on("click", "#modal-import-srd-monsters .btn-confirm", function() {
-			this.importRows(SRD_MONSTERS);
+		const picker = $("#modal-import-srd-monsters");
+		$(this.el).on("click", ".btn-import-srd", () => picker.modal("show"));
+		attachCatalogPicker(picker, records => {
+			this.importRows(records);
 			Tracking.sendEvent('vault', 'click-import-srd');
-		}.bind(this));
+		});
 
 		$("#vault-import-file").change(e => {
 			Files.loadJson(e.target, "#modal-import-monsters-failure", contents => {

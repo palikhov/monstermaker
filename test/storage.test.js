@@ -4,7 +4,8 @@ import Storage from "../src/scripts/storage.js";
 import { damagedData, observeNotices } from "../src/scripts/persistence.js";
 import { readSingle, readCollection } from "../src/scripts/imports.js";
 import Blueprint from "../src/scripts/classes/blueprint.js";
-import srd from "../src/scripts/consts/srd_monsters.js";
+import originalCatalog from "../src/data/srd-5.1-en.json" with { type: "json" };
+const srd = originalCatalog.vault;
 
 let db, messages;
 beforeEach(() => {

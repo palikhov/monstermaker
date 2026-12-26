@@ -378,3 +378,27 @@
 		}
 	}
 }
+
+#modal-import-srd-monsters {
+	.catalog-list {
+		max-height: min(30vh, 16rem);
+		overflow-y: auto;
+		border: 1px solid $card-grey;
+		border-radius: .25rem;
+
+		label {
+			display: flex;
+			align-items: center;
+			padding: .35rem .6rem;
+			margin: 0;
+			cursor: pointer;
+			overflow-wrap: anywhere;
+			border-bottom: 1px solid $card-grey;
+
+			&:hover, &:focus-within { background: $card-grey-light; }
+		}
+
+		input { margin-right: .6rem; }
+		small { margin-left: auto; padding-left: .5rem; white-space: nowrap; }
+	}
+}

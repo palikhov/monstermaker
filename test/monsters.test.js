@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import Blueprint from "../src/scripts/classes/blueprint.js";
 import F from "../src/scripts/frankenstein.js";
 import Storage from "../src/scripts/storage.js";
-import srd from "../src/scripts/consts/srd_monsters.js";
+import originalCatalog from "../src/data/srd-5.1-en.json" with { type: "json" };
 import { labels, normalize } from "../src/scripts/localization.js";
 
+const srd = originalCatalog.vault;
 F.initialise(Storage.getChallenges(), Storage.getRoles(), Storage.getRanks());
 
 test("Legacy files retain level zero, traits and notes", () => {

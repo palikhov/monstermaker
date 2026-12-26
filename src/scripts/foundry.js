@@ -85,7 +85,7 @@ export function foundryActor(m, b) {
 			if (stat) biography.push(escape(stat.name) + " (" + stat.modifier + ")");
 		} else if (has(skillIds, skill.name)) {
 			const value = skill.proficiency === "expertise" ? 2 : skill.proficiency === "proficient" ? 1 : 0;
-			skills[skillIds[skill.name]] = { value, roll: { bonus: String(value * (m.challenge.proficiency - proficiency)) } };
+			skills[skillIds[skill.name]] = { value, roll: { bonus: String(value * (m.challenge.proficiency - proficiency) + (skill.adjustment || 0)) } };
 		}
 	}
 	if (!validCR) biography.push("ПО " + escape(rating));

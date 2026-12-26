@@ -28,4 +28,10 @@
 			<option value="expertise" {{selected proficiency "expertise"}}>Экспертиза</option>
 		</select>
 	</div>
+	{{#if adjustment}}
+	<div class="form-group">
+		<label>Поправка к бонусу</label>
+		<input type="number" step="1" class="form-control" data-name="adjustment" {{{setValue adjustment}}}>
+	</div>
+	{{/if}}
 </div>

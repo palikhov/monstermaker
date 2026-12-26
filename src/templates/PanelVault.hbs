@@ -17,7 +17,7 @@
 				</button>
 				<div class="dropdown-divider"></div>
 				<button type="button" class="dropdown-item btn-import-srd">
-					<span class="fas fa-file-import"></span>Импортировать существ из SRD в Подземелье
+					<span class="fas fa-file-import"></span>Импорт из бестиария или SRD
 				</button>
 				<div class="dropdown-divider"></div>
 				<button type="button" class="dropdown-item btn-export-to-json">
@@ -91,7 +91,7 @@
 					</button>
 				</div>
 				<div class="modal-body text-center">
-					<p>Вы импортировали <span class="count"></span> существ(о) в Подземелье.</p>
+					<p>Добавлено в Подземелье — <span class="count"></span>.</p>
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-primary" data-dismiss="modal">
@@ -123,27 +123,41 @@
 			</div>
 		</div>
 	</div>
-	<div id="modal-import-srd-monsters" class="modal fade">
+	<div id="modal-import-srd-monsters" class="modal fade" tabindex="-1" aria-labelledby="catalog-title">
 		<div class="modal-dialog modal-dialog-centered" role="document">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h5 class="modal-title">
-						<span class="card-icon fas fa-file-import"></span> Импорт сушеств из SRD
+					<h5 class="modal-title" id="catalog-title">
+						<span class="card-icon fas fa-file-import"></span> Импорт из бестиария
 					</h5>
-					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
 						<span aria-hidden="true">&times;</span>
 					</button>
 				</div>
-				<div class="modal-body text-center">
-					<p>Вы действительно хотите загрузить 322 существа SRD в Подземелье?</p>
+				<div class="modal-body">
+					<label for="catalog-source">Источник</label>
+					<select id="catalog-source" class="form-control">
+						<option value="">Выберите бестиарий</option>
+						{{#each catalogs}}<option value="{{id}}">{{title}}</option>{{/each}}
+						<option value="custom">Мой файл JSON</option>
+					</select>
+					<div class="catalog-custom mt-2" hidden>
+						<label for="catalog-file">Экспорт Monster Maker или массив карточек</label>
+						<input type="file" id="catalog-file" accept=".json,application/json" class="form-control-file">
+					</div>
+					<div class="catalog-selection mt-3" hidden>
+						<input id="catalog-search" class="form-control" type="search" placeholder="Поиск по имени" aria-label="Поиск по имени">
+						<label class="mt-2"><input type="checkbox" id="catalog-all"> Выбрать всех найденных</label>
+						<div class="catalog-list" role="group" aria-label="Существа"></div>
+						<label class="mt-2"><input type="checkbox" id="catalog-skip"> Пропускать существ с тем же именем в Подземелье</label>
+					</div>
+					<div class="catalog-status mt-2" role="status"></div>
+					<button type="button" class="btn btn-link catalog-retry" hidden>Повторить загрузку</button>
+					<small class="d-block mt-2">Новые карточки добавятся к существующим. <a href="data/credits.txt" target="_blank" rel="noopener">Источники и лицензии</a></small>
 				</div>
 				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary btn-cancel" data-dismiss="modal">
-						<span class="fas fa-times"></span> Нет
-					</button>
-					<button type="button" class="btn btn-primary btn-confirm" data-dismiss="modal">
-						<span class="fas fa-check"></span> Да
-					</button>
+					<button type="button" class="btn btn-secondary" data-dismiss="modal">Отмена</button>
+					<button type="button" class="btn btn-primary btn-confirm" disabled>Добавить</button>
 				</div>
 			</div>
 		</div>

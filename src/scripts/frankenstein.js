@@ -219,7 +219,7 @@ const Frankenstein = (function() {
 				if (savingThrows.findIndex(x => x.ability == savingThrow.ability) == -1) {
 					savingThrows.push({
 						ability: savingThrow.ability,
-						modifier: getMonsterAbilityModifier(monster, savingThrow.ability) + monster.getChallengeProficiency()
+						modifier: getMonsterAbilityModifier(monster, savingThrow.ability) + monster.getChallengeProficiency() + (savingThrow.adjustment || 0)
 					});
 				}
 			});
@@ -234,13 +234,13 @@ const Frankenstein = (function() {
 				if (skill.name == "custom") {
 					skills.push({
 						name: skill.custom.name,
-						modifier: getMonsterAbilityModifier(monster, skill.custom.ability) + getMonsterProficiencyBonus(monster, skill.proficiency)
+						modifier: getMonsterAbilityModifier(monster, skill.custom.ability) + getMonsterProficiencyBonus(monster, skill.proficiency) + (skill.adjustment || 0)
 					});
 				} else {
 					let targetAbility = getAbilityFromSkill(skill.name);
 					skills.push({
 						name: skill.name,
-						modifier: getMonsterAbilityModifier(monster, targetAbility) + getMonsterProficiencyBonus(monster, skill.proficiency)
+						modifier: getMonsterAbilityModifier(monster, targetAbility) + getMonsterProficiencyBonus(monster, skill.proficiency) + (skill.adjustment || 0)
 					});
 				}
 			}

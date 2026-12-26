@@ -1,4 +1,5 @@
 import gulp from "gulp";
+import fs from "node:fs/promises";
 import connect from "gulp-connect";
 import path from "path";
 import using from "gulp-using";
@@ -15,13 +16,30 @@ import dartSass from "sass";
 import gulpSass from "gulp-sass";
 
 const sass = gulpSass(dartSass);
-const app = "2.0.2";
+const app = "2.1.0";
 
 /*
  * Purge all build content.
  */
 gulp.task("purge", function (cb) {
   return deleteAsync(path.resolve("dist"));
+});
+
+// Local file:// pages cannot fetch sibling JSON. Build a script companion
+// for each trusted catalog, loaded only when selected in a local build.
+gulp.task("build-data", async function () {
+  const dest = path.join("dist", "data");
+  await fs.mkdir(dest, { recursive: true });
+  for (const file of await fs.readdir("src/data")) {
+    const source = path.join("src", "data", file);
+    await fs.copyFile(source, path.join(dest, file));
+    if (file.endsWith(".json")) {
+      const json = await fs.readFile(source, "utf8");
+      JSON.parse(json);
+      await fs.writeFile(path.join(dest, file + ".js"),
+        "document.currentScript.catalog = JSON.parse(" + JSON.stringify(json) + ");");
+    }
+  }
 });
 
 /*
@@ -121,6 +139,7 @@ gulp.task("watch", function (cb) {
     "src/images/**/*.+(jpg|jpeg|gif|png|svg|ico)",
     gulp.series(["build-images"])
   );
+  gulp.watch("src/data/*", gulp.series(["build-data"]));
   gulp.watch("src/pages/**/*.html", gulp.series(["build-pages"]));
   gulp.watch(["src/scripts/**/*.js", "!src/scripts/templates.js"], gulp.series(["build-scripts"]));
   gulp.watch("src/templates/**/*.hbs", gulp.series(["build-scripts"]));
@@ -137,6 +156,7 @@ gulp.task(
     "purge",
     gulp.parallel(
       "build-images",
+      "build-data",
       "build-scripts",
       "build-stylesheets",
       "build-pages"

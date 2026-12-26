@@ -238,7 +238,8 @@ class Blueprint {
 		};
 		let savingThrowsManual = parseArray(options.savingThrows ? options.savingThrows.manual : [], function(savingThrow) {
 			return {
-				ability: parseString(savingThrow.ability)
+				ability: parseString(savingThrow.ability),
+				...(savingThrow.adjustment != null && { adjustment: parseNumber(savingThrow.adjustment) })
 			};
 		});
 		let savingThrowsQuickstartMode = options.savingThrows && options.savingThrows.quickstartMode ? options.savingThrows.quickstartMode : this.savingThrows.quickstartMode;
@@ -255,7 +256,8 @@ class Blueprint {
 					name: parseString(skill.custom ? skill.custom.name : ""),
 					ability: parseString(skill.custom ? skill.custom.ability : "")
 				},
-				proficiency: parseString(skill.proficiency)
+				proficiency: parseString(skill.proficiency),
+				...(skill.adjustment != null && { adjustment: parseNumber(skill.adjustment) })
 			};
 		});
 		this.vulnerabilities = parseArray(options.vulnerabilities, function(vulnerability) {

@@ -4,7 +4,8 @@ import Blueprint from "../src/scripts/classes/blueprint.js";
 import F from "../src/scripts/frankenstein.js";
 import Storage from "../src/scripts/storage.js";
 import Exporters from "../src/scripts/exporters.js";
-import srd from "../src/scripts/consts/srd_monsters.js";
+import originalCatalog from "../src/data/srd-5.1-en.json" with { type: "json" };
+const srd = originalCatalog.vault;
 
 F.initialise(Storage.getChallenges(), Storage.getRoles(), Storage.getRanks());
 

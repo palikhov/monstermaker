@@ -1,0 +1,30 @@
+Источники и лицензии бестиариев Monster Maker
+
+SRD 5.1 EN — исходный каталог приложения в формате JSON.
+SRD 5.1 RU — игровые параметры из каталога 5.1 EN, тексты адаптированы
+по переводу сообщества «Киборги и Чародеи» с дополнениями и исправлениями.
+https://github.com/palikhov/srd-dnd-5e-ru
+Организатор — Антон Палихов (Palant). Переводчики — Featona, Damir,
+Mongo, HellFell, xattttta. Редактор — Featona. Бета-ридеры — Дмитрий
+Смолин, shakusky. Подготовка Markdown — Дмитрий Федоров и Антон Палихов.
+Варианты правил из старого английского каталога могут отличаться от перевода.
+
+SRD 5.2 EN и RU/EN — преобразование в формат Monster Maker по данным
+5e-bits (характеристики) и Open5e (тексты, инициатива, перечень существ).
+https://github.com/5e-bits/5e-database/tree/a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f/src/2024/en
+https://github.com/open5e/open5e-api/tree/50dbe59810ddfeed79b74ee8b434f57202f09ef5/data/raw_sources/srd_5_2
+Альтернативные формы объединены. Инициатива и снаряжение записаны
+в заметках. В RU/EN переведены имена существ и названия способностей,
+описания сохранены на английском. Это неофициальная адаптация.
+
+В импортируемых карточках с ПО 5 и 9 использованы настраиваемые
+значения бонуса мастерства (+3 и +4), чтобы сохранить расчёты
+ранее созданных существ. В SRD 5.2 добавлены индивидуальные поправки
+для скрытности Giant Frog и Shambling Mound и спасброска Интеллекта
+Young White Dragon по печатной таблице SRD 5.2.1.
+
+This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

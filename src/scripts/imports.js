@@ -73,6 +73,7 @@ export function readSingle(contents) {
 }
 
 export function readCollection(contents) {
+	if (Array.isArray(contents)) return contents;
 	check(isObject(contents));
 	if (has(contents, "vault")) {
 		check(Array.isArray(contents.vault));
