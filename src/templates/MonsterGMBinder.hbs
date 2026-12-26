@@ -4,7 +4,7 @@ ___
 > ___
 > - **Класс Защиты** {{#if ac.value}}{{ac.value}} {{/if}}{{#if ac.type}}({{ac.type}}){{/if}}
 > - **Хиты** {{#if hp.average}}{{hp.average}} {{/if}}{{#if hp.roll}}({{hp.roll}}){{/if}}
-> - **Скорость** {{{fmtMonsterSpeeds speeds}}}
+> - **Скорость** {{fmtMonsterSpeeds speeds}}
 > ___
 > |СИЛ|ЛОВ|ТЕЛ|ИНТ|МУД|ХАР|
 > |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -24,30 +24,30 @@ ___
 {{/unless}}
 {{/if}}
 {{#if skills}}
-> - **Навыки** {{#each skills}}{{fmtCapitalise name}} {{fmtModifier modifier}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Навыки** {{#each skills}}{{translate "skill" name}} {{fmtModifier modifier}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
 {{#if vulnerabilities}}
-> - **Уязвимости к урону** {{#each vulnerabilities}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Уязвимости к урону** {{#each vulnerabilities}}{{translate "damage" this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
 {{#if resistances}}
-> - **Сопротивление урону** {{#each resistances}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Сопротивление урону** {{#each resistances}}{{translate "damage" this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
 {{#if immunities}}
-> - **Иммунитет к урону** {{#each immunities}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Иммунитет к урону** {{#each immunities}}{{translate "damage" this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
 {{#if conditions}}
-> - **Иммунитет к состояниям** {{#each conditions}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Иммунитет к состояниям** {{#each conditions}}{{translate "condition" this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
 {{#if senses}}
 > - **Чувства** {{fmtMonsterSenses senses}}
 {{/if}}
 {{#if languages}}
-> - **Языки** {{#each languages}}{{fmtCapitalise this}}{{#unless @last}}, {{/unless}}{{/each}}
+> - **Языки** {{#each languages}}{{translate "language" this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/if}}
-> - **Опасность** {{{challenge.rating}}} ({{challenge.xp}} опыта)
+> - **Опасность** {{challenge.rating}} ({{challenge.xp}} опыта)
 > ___
 {{#if attack.bonus}}
-> - **Атаки** {{#if attack.isActive}}КС {{attack.bonus}} против КЗ{{#if attack.isActiveSmaller}} − 10{{/if}}{{/if}}{{#unless attack.isActive}}{{fmtModifier attack.bonus}} к попаданию{{/unless}}. _Попадание:_ {{attack.damage}} damage
+> - **Атаки** {{#if attack.isActive}}КС {{attack.bonus}} против КЗ{{#if attack.isActiveSmaller}} − 10{{/if}}{{/if}}{{#unless attack.isActive}}{{fmtModifier attack.bonus}} к попаданию{{/unless}}. _Попадание:_ {{attack.damage}} урона
 > - **КС атак** Основной КС {{{dc.primary}}}, Вторичный КС {{dc.secondary}}
 {{#if attack.isActive}}
 > - **Активная защита** {{#if attack.isActiveSmaller}}_(Меньший вариант)_ {{/if}} Вы не совершаете броски атаки. Вместо этого ваши цели совершают броски защиты.
@@ -83,7 +83,7 @@ ___
 {{/if}}
 {{#if paragonActions}}
 > ### Действия парагона
-> существа может совершить {{paragonActions}} действия парагона, выбирая между движением или действием. Только одно действие парагона может быть использовано единовременно и только в конце хода другого существа. Существо восстанавливает использованные действия парагона в начале своего хода.
+> Существо может совершить {{paragonActions}} действия парагона, выбирая между движением или действием. Только одно действие парагона может быть использовано единовременно и только в конце хода другого существа. Существо восстанавливает использованные действия парагона в начале своего хода.
 {{/if}}
 {{#if legendaryActions}}
 > ### Легендарные действия
@@ -99,7 +99,7 @@ ___
 {{#if lairActions}}
 > ### Действия логова
 {{#if lairActionsInitiative}}
-> На счете инициативы {{lairActionsInitiative}} (уступая всем в случае равенство), существо может совершить действие логова, выбрав один из следующих эффектов. При этом нельзя использовать один и тот же эффект дважды подряд.
+> На счете инициативы {{lairActionsInitiative}} (уступая всем в случае равенства), существо может совершить действие логова, выбрав один из следующих эффектов. При этом нельзя использовать один и тот же эффект дважды подряд.
 >
 {{/if}}
 {{#each lairActions}}

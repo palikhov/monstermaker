@@ -1,3 +1,5 @@
+import { normalize } from './localization.js';
+import Challenge from './classes/challenge.js';
 import Monster from './classes/monster.js';
 import Quickstarter from './classes/quickstarter.js';
 import Storage from './storage.js';
@@ -30,7 +32,7 @@ const Frankenstein = (function() {
 	* @param {blueprint} blueprint - A set of monster blueprints.
 	* @return {monster} A new monster entity.
 	*/
-	function createMonster(blueprint) {
+	function createBase(blueprint) {
 		let monster = new Monster();
 
 		// Set version id
@@ -69,7 +71,7 @@ const Frankenstein = (function() {
 		});
 		monster.setTags(tags);
 
-		// Set diplay theme and columns
+		// Set display theme and columns
 		if (blueprint.getDisplayTheme() == "default") {
 			let settings = Storage.getSettings();
 			monster.setDisplayTheme(settings.theme.monster);
@@ -87,9 +89,9 @@ const Frankenstein = (function() {
 		if (blueprint.getMethod() == "quickstart") {
 			quickstarter = new Quickstarter(monster.getLevel());
 			quickstarter.setRole(data.roles[blueprint.getRole()]);
-			quickstarter.setRank(data.ranks[blueprint.getRank()]);
+			quickstarter.setRank({ ...data.ranks[blueprint.getRank()] });
 			if (blueprint.getRank() == "solo") {
-				quickstarter.rank.hp = blueprint.getPlayers();
+				quickstarter.rank.hp = blueprint.getPlayers() || quickstarter.rank.hp;
 			}
 		}
 
@@ -103,13 +105,37 @@ const Frankenstein = (function() {
 
 		// Set hp
 		if (blueprint.getMethod() == "quickstart") {
-			let phases = (blueprint.getPhases() == null) ? 1 : blueprint.getPhases();
+			const phases = Math.max(1, blueprint.getPhases() || 1);
 			let phaseHp = blueprint.getRank() == "solo" ? (1 / phases) : 1;
 			monster.setHpAverage(Math.floor((quickstarter.getHp() * phaseHp) + (blueprint.getHpModifier() == null ? 0 : blueprint.getHpModifier())));
 		} else {
 			monster.setHpAverage(blueprint.getHpAverage() == null ? "—" : blueprint.getHpAverage());
 			monster.setHpRoll(blueprint.getHpRoll());
 		}
+
+		// Set challenge
+		if (blueprint.getMethod() == "quickstart") {
+			monster.setChallengeRating(quickstarter.getChallengeRating());
+			monster.setChallengeProficiency(quickstarter.getProficiency());
+			monster.setChallengeXp(quickstarter.getXp());
+		} else {
+			if (blueprint.getChallengeRating() == "custom") {
+				monster.setChallengeRating(blueprint.getChallengeCustomRating() == null ? 0 : blueprint.getChallengeCustomRating());
+				monster.setChallengeProficiency(blueprint.getChallengeCustomProficiency() == null ? 0 : blueprint.getChallengeCustomProficiency());
+				monster.setChallengeXp(blueprint.getChallengeCustomXp() == null ? 0 : blueprint.getChallengeCustomXp());
+			} else {
+				let challenge = getChallenge(blueprint.getChallengeRating());
+				monster.setChallengeRating(challenge.getRating());
+				monster.setChallengeProficiency(challenge.getProficiency());
+				monster.setChallengeXp(challenge.getXp());
+			}
+		}
+
+		return { monster, quickstarter };
+	}
+
+	function createMonster(blueprint) {
+		const { monster, quickstarter } = createBase(blueprint);
 
 		// Set speeds
 		let speeds = [];
@@ -149,23 +175,7 @@ const Frankenstein = (function() {
 			monster["setAbility" + field](ability);
 		});
 
-		// Set challenge
-		if (blueprint.getMethod() == "quickstart") {
-			monster.setChallengeRating(quickstarter.getChallengeRating());
-			monster.setChallengeProficiency(quickstarter.getProficiency());
-			monster.setChallengeXp(quickstarter.getXp());
-		} else {
-			if (blueprint.getChallengeRating() == "custom") {
-				monster.setChallengeRating(blueprint.getChallengeCustomRating() == null ? 0 : blueprint.getChallengeCustomRating());
-				monster.setChallengeProficiency(blueprint.getChallengeCustomProficiency() == null ? 0 : blueprint.getChallengeCustomProficiency());
-				monster.setChallengeXp(blueprint.getChallengeCustomXp() == null ? 0 : blueprint.getChallengeCustomXp());
-			} else {
-				let challenge = getChallenge(blueprint.getChallengeRating());
-				monster.setChallengeRating(challenge.getRating());
-				monster.setChallengeProficiency(challenge.getProficiency());
-				monster.setChallengeXp(challenge.getXp());
-			}
-		}
+		monster.setInitiative(quickstarter ? quickstarter.getInitiative() : monster.getAbilityDex().modifier);
 
 		// Set saving throws
 		let savingThrows = [];
@@ -337,13 +347,13 @@ const Frankenstein = (function() {
 		if (blueprint.getRank() == "solo") {
 			if (blueprint.getPhase() != null && blueprint.getPhase() < blueprint.getPhases()) {
 				traits.push({
-					name: "Phase Transition (Transformation)",
-					detail: "When reduced to 0 hit points, remove all on-going effects on yourself as you transform and start a new phase transition event."
+					name: "Смена фазы (превращение)",
+					detail: "Когда хиты падают до 0, снимите с себя все действующие эффекты и начните новую фазу."
 				});
 			} else if (blueprint.getPhases() == 1) {
 				traits.push({
-					name: "Phase Transition",
-					detail: "At 66% and 33% hit points, you may remove all on-going effects on yourself and start a new phase transition event."
+					name: "Смена фазы",
+					detail: "Когда остаётся 66% и 33% хитов, вы можете снять с себя все действующие эффекты и начать новую фазу."
 				});
 			}
 		}
@@ -448,73 +458,7 @@ const Frankenstein = (function() {
 	* @return {monster} A slimline monster entity.
 	*/
 	function createVaultMonster(blueprint) {
-
-		let monster = new Monster();
-
-		// Set method
-		monster.setMethod(blueprint.getMethod());
-
-		// Set descriptions
-		let name = blueprint.getName() == null ? "Monster" : blueprint.getName();
-		if (blueprint.getRank() == "solo" && blueprint.getPhase() != null && blueprint.getPhases() > 1) {
-			name += " (" + blueprint.getPhase() + "/" + blueprint.getPhases() + ")";
-		}
-		monster.setName(name);
-		monster.setSize(blueprint.getSize());
-		monster.setType(blueprint.getType());
-		monster.setAlignment(blueprint.getAlignment());
-		if (blueprint.getMethod() == "quickstart") {
-			monster.setLevel(blueprint.getLevel() == null ? 0 : blueprint.getLevel());
-			monster.setRole(blueprint.getRole());
-			monster.setRank(blueprint.getRank());
-		} else {
-			monster.setLevel("—");
-			monster.setRole("—");
-			monster.setRank("—");
-		}
-		monster.setPlayers(blueprint.getPlayers() == null ? 0 : blueprint.getPlayers());
-
-		// Set tags
-		let tags = [];
-		blueprint.getTags().forEach(function(tag) {
-			if (tag != null && tag.name != null && tags.findIndex(x => x == tag.name) == -1) {
-				tags.push(tag.name);
-			}
-		});
-		monster.setTags(tags);
-
-		// Set challenge
-		if (blueprint.getMethod() == "quickstart") {
-			// Get quickstarter details for easy-reference values
-			let quickstarter = new Quickstarter(monster.getLevel());
-			quickstarter.setRole(data.roles[blueprint.getRole()]);
-			quickstarter.setRank(data.ranks[blueprint.getRank()]);
-			monster.setChallengeRating(quickstarter.getChallengeRating());
-			monster.setChallengeProficiency(quickstarter.getProficiency());
-			monster.setChallengeXp(quickstarter.getXp());
-
-			monster.setAcValue(quickstarter.getAc() + (blueprint.getAcModifier() == null ? 0 : blueprint.getAcModifier()));
-
-			let phases = (blueprint.getPhases() == null) ? 1 : blueprint.getPhases();
-			let phaseHp = blueprint.getRank() == "solo" ? (1 / phases) : 1;
-			monster.setHpAverage(Math.floor((quickstarter.getHp() * phaseHp) + (blueprint.getHpModifier() == null ? 0 : blueprint.getHpModifier())));
-		} else {
-			if (blueprint.getChallengeRating() == "custom") {
-				monster.setChallengeRating(blueprint.getChallengeCustomRating() == null ? 0 : blueprint.getChallengeCustomRating());
-				monster.setChallengeProficiency(blueprint.getChallengeCustomProficiency() == null ? 0 : blueprint.getChallengeCustomProficiency());
-				monster.setChallengeXp(blueprint.getChallengeCustomXp() == null ? 0 : blueprint.getChallengeCustomXp());
-			} else {
-				let challenge = getChallenge(blueprint.getChallengeRating());
-				monster.setChallengeRating(challenge.getRating());
-				monster.setChallengeProficiency(challenge.getProficiency());
-				monster.setChallengeXp(challenge.getXp());
-			}
-
-			monster.setAcValue(blueprint.getAcBase() == null ? "—" : blueprint.getAcBase());
-			monster.setHpAverage(blueprint.getHpAverage() == null ? "—" : blueprint.getHpAverage());
-		}
-
-		return monster;
+		return createBase(blueprint).monster;
 	}
 
 	/**
@@ -554,24 +498,15 @@ const Frankenstein = (function() {
 	* @return {string} The expected ability (str/dex/con/int/wis/cha).
 	*/
 	function getAbilityFromSkill(skill) {
-		switch(skill) {
-			case "Атлетика":
+		switch(normalize("skill", skill)) {
 			case "athletics":
 				return "str";
 				break;
-			case "Акробатика":
-			case "Ловкость рук":
-			case "Скрытность":
 			case "acrobatics":
 			case "sleight of hand":
 			case "stealth":
 				return "dex";
 				break;
-			case "Магия":
-			case "История":
-			case "Анализ":
-			case "Природа":
-			case "Религия":
 			case "arcana":
 			case "history":
 			case "investigation":
@@ -579,11 +514,6 @@ const Frankenstein = (function() {
 			case "religion":
 				return "int";
 				break;
-			case "Обращение с животными":
-			case "Проницательность":
-			case "Медицина":
-			case "Выживание":
-			case "Восприятие":
 			case "animal handling":
 			case "insight":
 			case "medicine":
@@ -591,10 +521,6 @@ const Frankenstein = (function() {
 			case "perception":
 				return "wis";
 				break;
-			case "Обман":
-			case "Устрашение":
-			case "Выступление":
-			case "Убеждение":
 			case "deception":
 			case "intimidation":
 			case "performance":
@@ -615,7 +541,7 @@ const Frankenstein = (function() {
 	*/
 	function getSkillModifier(monster, skill) {
 		let skills = monster.getSkills();
-		let index = skills.findIndex(x => x.name == skill);
+		let index = skills.findIndex(x => normalize("skill", x.name) == skill);
 		if (index != -1) {
 			return skills[index].modifier;
 		} else {
@@ -650,6 +576,8 @@ const Frankenstein = (function() {
 				return parseShortcode(monster, token);
 			});
 
+			// Only our generated formatting may become HTML.
+			output = output.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 			output = output.replace(/[\*\_]{2}([^\*\_]+)[\*\_]{2}/g, '<b>$1</b>');
 			output = output.replace(/[\_]{1}([^\_]+)[\_]{1}/g, '<i>$1</i>');
 			output = output.replace(/\r?\n/g, '<span class="line-break">&nbsp;</span>');
@@ -668,16 +596,16 @@ const Frankenstein = (function() {
 				output = output.replace(/\battack-bonus\b/g, monster.getAttackBonus());
 
 				if (monster.getAttackIsActive()) {
-					output = output.replace(/(.*?)(\battack\b)(.*?)/g, "DC $1" + monster.getAttackBonus() + "$3");
+					output = output.replace(/(.*?)(\battack\b)(.*?)/g, "КС $1" + monster.getAttackBonus() + "$3");
 				} else {
 					output = output.replace(/(.*?)(\battack\b)(.*?)/g, "+$1" + monster.getAttackBonus() + "$3");
 				}
 
 				output = output.replace(/\bdamage\b/g, monster.getAttackDamage());
 				output = output.replace(/\bdc-primary-bonus\b/g, monster.getDcPrimary());
-				output = output.replace(/(.*?)(\bdc-primary\b)(.*?)/g, "DC $1" + monster.getDcPrimary() + "$3");
+				output = output.replace(/(.*?)(\bdc-primary\b)(.*?)/g, "КС $1" + monster.getDcPrimary() + "$3");
 				output = output.replace(/\bdc-secondary-bonus\b/g, monster.getDcSecondary());
-				output = output.replace(/(.*?)(\bdc-secondary\b)(.*?)/g, "DC $1" + monster.getDcSecondary() + "$3");
+				output = output.replace(/(.*?)(\bdc-secondary\b)(.*?)/g, "КС $1" + monster.getDcSecondary() + "$3");
 			}
 
 			output = output.replace(/(.*?)(\bstr-save\b)(.*?)/g, "+$1" + monster.getSavingThrow("str").modifier + "$3");
@@ -717,7 +645,10 @@ const Frankenstein = (function() {
 	}
 
 	function numberToRandom(token, value, die) {
-		let valueMath = math.evaluate(value);
+		// Shortcodes are arithmetic, not arbitrary math.js programs.
+		if (value.length > 200 || !/^[0-9+\-*/().\s]+$/.test(value)) return token;
+		const valueMath = math.evaluate(value);
+		if (!Number.isFinite(valueMath)) return token;
 		if (die != undefined) {
 			let scale = (Number(die) + 1) / 2;
 			let dice = Math.floor(valueMath / scale);

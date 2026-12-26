@@ -3,18 +3,21 @@
  */
 const Files = (function(){
 
-	/**
-	 * Loads a text file.
-	 * @param {object} file - A file.
-	 * @param {function} onload - Execute this function on successful load.
-	 */
-	function loadTextFile(file, onload) {
-		let reader = new FileReader();
+	function loadJson(input, failureSelector, onload) {
+		const file = input.files && input.files[0];
+		if (!file) return;
+		input.value = "";
+		const reader = new FileReader();
+		const fail = () => $(failureSelector).modal("show");
+		reader.onerror = fail;
+		reader.onload = () => {
+			try {
+				onload(JSON.parse(reader.result.replace(/^\uFEFF/, "")));
+			} catch {
+				fail();
+			}
+		};
 		reader.readAsText(file, "UTF-8");
-		reader.onload = onload;
-		reader.onerror = function (e) {
-			alert("error reading file");
-		}
 	}
 
 	/**
@@ -25,14 +28,15 @@ const Files = (function(){
 	function saveJson(filename, content) {
 		let blob = new Blob(
 			[JSON.stringify(content)],
-			{ type: "text/plain;charset=utf-8" }
+			{ type: "application/json;charset=utf-8" }
 		);
 		let link = document.createElement('a');
 		link.href = URL.createObjectURL(blob);
 		link.download = sanitiseFilename(filename) + ".json";
 		document.body.appendChild(link); //Firefox requires the link to be in the body
 		link.click();
-		document.body.removeChild(link); //remove the link when done
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 	}
 
 	/**
@@ -47,7 +51,8 @@ const Files = (function(){
 		link.download = sanitiseFilename(filename) + ".png";
 		document.body.appendChild(link); //Firefox requires the link to be in the body
 		link.click();
-		document.body.removeChild(link); //remove the link when done
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 	}
 
 	/**
@@ -102,7 +107,7 @@ const Files = (function(){
 	}
 
 	return {
-		loadTextFile: loadTextFile,
+		loadJson: loadJson,
 		saveJson: saveJson,
 		savePng: savePng,
 		saveToClipboard: saveToClipboard

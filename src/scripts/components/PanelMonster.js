@@ -1,12 +1,10 @@
+import { readSingle } from "../imports.js";
 import Component from './Component.js';
 import BlueprintForm from './BlueprintForm.js';
 import MonsterPreview from './MonsterPreview.js';
 import Storage from '../storage.js';
-import Blueprint from '../classes/blueprint.js';
-import Monster from '../classes/monster.js';
 import Frankenstein from '../frankenstein.js';
 import Router from '../router.js';
-import Helpers from '../helpers.js';
 import Exporters from '../exporters.js';
 import Files from '../files.js';
 import Tracking from '../tracking.js';
@@ -80,7 +78,7 @@ class PanelMonster extends Component {
 
 		// Save the current blueprint to the vault
 		$(this.el).on("click", ".btn-save", function() {
-			Storage.updateMonster(this.data.id, this.children["blueprint"].data.blueprint);
+			if (!Storage.updateMonster(this.data.id, this.children.blueprint.data.blueprint)) return;
 			$(this.el + " " + "#modal-updated").modal("show");
 			Tracking.sendEvent('monster', 'click-save');
 		}.bind(this));
@@ -88,7 +86,7 @@ class PanelMonster extends Component {
 		// Delete this monster
 		$(this.el).on("click", "#modal-delete .btn-confirm", function() {
 			$("#modal-delete").one("hidden.bs.modal", function() {
-				Storage.deleteMonster(this.data.id);
+				if (!Storage.deleteMonster(this.data.id)) return;
 				Router.setUrl("/vault", { showModal: "modal-deleted-monster", oldId: this.data.id });
 			}.bind(this));
 			Tracking.sendEvent('monster', 'click-delete');
@@ -104,8 +102,8 @@ class PanelMonster extends Component {
 
 		// Create a new monster with these same details
 		$(this.el).on("click", ".btn-save-as-new", function() {
-			let blueprint = Object.assign(this.children["blueprint"].data.blueprint);
-			let id = Storage.saveMonster(blueprint);
+			const id = Storage.saveMonster(this.children.blueprint.data.blueprint);
+			if (id === null) return;
 			Router.setUrl("/vault/" + id, { showModal: "modal-new-monster"});
 			Tracking.sendEvent('monster', 'click-save-as-new');
 		}.bind(this));
@@ -140,31 +138,22 @@ class PanelMonster extends Component {
 			Tracking.sendEvent('monster', 'click-export-gmbinder');
 		}.bind(this));
 
-		// Import monsters into the vault
-		$(this.el).on("click", ".btn-import-from-json", function() {
+		$(this.el).on("click", ".btn-import-from-json", () => {
 			$("#monster-import-file").click();
 			Tracking.sendEvent('monster', 'click-import-json');
-		}.bind(this));
+		});
 
-		let panel = this;
-		$(this.el + " " + "#monster-import-file").change(function() {
-			if (this.files && this.files.length > 0) {
-				Files.loadTextFile(this.files[0], function (e) {
-					let contents = JSON.parse(e.target.result);
-					if (contents["monster"]) {
-						let blueprint = new Blueprint(contents["monster"].blueprint);
-						panel.children["blueprint"].data.blueprint = blueprint;
-						$(panel.el).trigger("blueprint:changed");
-						panel.children["blueprint"].render();
-						$([document.documentElement, document.body]).animate({
-							scrollTop: $(".vault").offset().top - ($(".app-header").outerHeight() + 10)
-						}, 400);
-					} else {
-						$("#modal-import-monster-failure").modal("show");
-					}
-				});
-			}
-			$("#monster-import-file").val("");
+		$("#monster-import-file").change(e => {
+			Files.loadJson(e.target, "#modal-import-monster-failure", contents => {
+				const blueprint = readSingle(contents);
+				const monster = Frankenstein.createMonster(blueprint);
+				const form = this.children.blueprint;
+				form.setBlueprintAndDisplay(blueprint, form.data.display);
+				this.children.preview.setMonster(monster);
+				$([document.documentElement, document.body]).animate({
+					scrollTop: $(".vault").offset().top - ($(".app-header").outerHeight() + 10)
+				}, 400);
+			});
 		});
 	}
 
@@ -172,9 +161,7 @@ class PanelMonster extends Component {
 	 * Exports the monster to a json file.
 	 */
 	exportMonster() {
-		let monster = Storage.getMonster(this.data.id);
-		monster.blueprint = this.children["blueprint"].data.blueprint;
-		delete monster.monster;
+		const monster = { ...Storage.getMonster(this.data.id), blueprint: this.children.blueprint.data.blueprint };
 		let name = (monster.blueprint.getName() == null) ? "Monster" : monster.blueprint.getName();
 		Files.saveJson(name, { monster: monster });
 	}

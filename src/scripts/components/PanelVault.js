@@ -3,7 +3,7 @@ import Frankenstein from '../frankenstein.js';
 import Storage from '../storage.js';
 import Helpers from '../helpers.js';
 import Router from '../router.js';
-import Blueprint from '../classes/blueprint.js';
+import { readCollection } from '../imports.js';
 import Files from '../files.js';
 import Tracking from '../tracking.js';
 import SRD_MONSTERS from '../consts/srd_monsters.js';
@@ -20,17 +20,23 @@ class PanelVault extends Component {
 	constructor(options) {
 		super(options);
 
-		// Get blueprint and monster details
-		this.data.monsters = Storage.getMonsters();
-		this.data.monsters.forEach(function(x) {
-			try {
-				x.monster = Frankenstein.createVaultMonster(x.blueprint);
-			} catch (error) {
-				console.error("Couldn't create monster profile from blueprint, reverting to default");
-				x.monster = Frankenstein.createVaultMonster(new Blueprint());
-			}
-		});
+		this.data.monsters = this.vaultRows();
 		this.table = null;
+	}
+
+	// Render derived profiles separately. Persist only the source records.
+	vaultRows() {
+		return Storage.getMonsters().map(row => ({
+			...row, monster: Frankenstein.createVaultMonster(row.blueprint)
+		}));
+	}
+
+	importRows(records) {
+		if (!Storage.importMonsters(records)) return;
+		this.data.monsters = this.vaultRows();
+		this.table.clear().rows.add(this.data.monsters).draw();
+		$("#modal-imported-monsters .count").text(records.length);
+		$("#modal-imported-monsters").modal("show");
 	}
 
 	/**
@@ -60,7 +66,7 @@ class PanelVault extends Component {
 			data: this.data.monsters,
 			columns: [
 				{ data: 'id', className: 'col-id', title: "ID", type: "num" },
-				{ data: 'monster.description.name', className: 'col-name', title: "Имя" },
+				{ data: 'monster.description.name', className: 'col-name', render: $.fn.dataTable.render.text(), title: "Имя" },
 				{ data: 'monster.tags', className: 'col-description', title: "Описание" },
 				{ data: 'monster.ac.value', className: 'col-ac-hp', title: "КЗ и хиты" },
 				{ data: 'monster.description.role', className: 'col-role-rank', title: "Роль и ранг" },
@@ -75,15 +81,15 @@ class PanelVault extends Component {
 				{
 					targets: [2],
 					render: function(data, type, row) {
-						return Helpers.formatMonsterDescription(row.monster.description.size, row.monster.description.type, row.monster.tags, row.monster.description.alignment);
+						return Handlebars.escapeExpression(Helpers.formatMonsterDescription(row.monster.description.size, row.monster.description.type, row.monster.tags, row.monster.description.alignment));
 					}
 				}, {
-					targets: [3],
+					targets: [4],
 					render: function(data, type, row) {
 						return (row.monster.method == "manual") ? "—" : (row.monster.description.role + " " + row.monster.description.rank + ((row.monster.description.rank == "solo") ? " vs " + row.monster.description.players : ""));
 					}
 				}, {
-					targets: [4],
+					targets: [3],
 					render: function(data, type, row) {
 						return row.monster.ac.value + " КЗ, " + row.monster.hp.average + " хиты";
 					}
@@ -115,7 +121,7 @@ class PanelVault extends Component {
 							case "1/2":
 								return 1/2;
 							default:
-								return data;
+								return Handlebars.escapeExpression(data);
 						}
 					}
 				}
@@ -141,13 +147,14 @@ class PanelVault extends Component {
 		// Open edit panel on monster click
 		let table = this.table;
 		$(this.el + ' .dataTable').on('click', 'tbody tr', function() {
-			Router.setUrl("/vault/" + table.row(this).data().id);
+			const row = table.row(this).data();
+			if (row) Router.setUrl("/vault/" + row.id);
 		});
 
 		// Empty the vault by deleting all monsters
 		$(this.el).on("click", "#modal-empty .btn-confirm", function() {
 			$("#modal-empty").one("hidden.bs.modal", function() {
-				Storage.setMonsters([]);
+				if (!Storage.setMonsters([])) return;
 				this.table.clear().draw();
 			}.bind(this));
 			Tracking.sendEvent('vault', 'click-empty');
@@ -172,61 +179,14 @@ class PanelVault extends Component {
 
 		// Import srd monsters into the vault
 		$(this.el).on("click", "#modal-import-srd-monsters .btn-confirm", function() {
-			Storage.importMonsters(SRD_MONSTERS);
-			panel.data.monsters = Storage.getMonsters();
-			panel.data.monsters.forEach(function(x) {
-				try {
-					x.monster = Frankenstein.createVaultMonster(x.blueprint);
-				} catch (error) {
-					console.error("Couldn't create monster profile from blueprint, reverting to default");
-					x.monster = Frankenstein.createVaultMonster(new Blueprint());
-				}
-			});
-			panel.table.clear().rows.add(panel.data.monsters).draw();
-			$("#modal-imported-monsters .count").html(SRD_MONSTERS.length);
-			$("#modal-imported-monsters").modal("show");
+			this.importRows(SRD_MONSTERS);
 			Tracking.sendEvent('vault', 'click-import-srd');
 		}.bind(this));
 
-		let panel = this;
-		$(this.el + " " + "#vault-import-file").change(function() {
-			if (this.files && this.files.length > 0) {
-				Files.loadTextFile(this.files[0], function (e) {
-					let contents = JSON.parse(e.target.result);
-					if (contents["vault"]) {
-						Storage.importMonsters(contents["vault"]);
-						panel.data.monsters = Storage.getMonsters();
-						panel.data.monsters.forEach(function(x) {
-							try {
-								x.monster = Frankenstein.createVaultMonster(x.blueprint);
-							} catch (error) {
-								console.error("Couldn't create monster profile from blueprint, reverting to default");
-								x.monster = Frankenstein.createVaultMonster(new Blueprint());
-							}
-						});
-						panel.table.clear().rows.add(panel.data.monsters).draw();
-						$("#modal-imported-monsters .count").html(contents["vault"].length);
-						$("#modal-imported-monsters").modal("show");
-					} else if (contents["monster"]) {
-						Storage.importMonster(contents["monster"]);
-						panel.data.monsters = Storage.getMonsters();
-						panel.data.monsters.forEach(function(x) {
-							try {
-								x.monster = Frankenstein.createVaultMonster(x.blueprint);
-							} catch (error) {
-								console.error("Couldn't create monster profile from blueprint, reverting to default");
-								x.monster = Frankenstein.createVaultMonster(new Blueprint());
-							}
-						});
-						panel.table.clear().rows.add(panel.data.monsters).draw();
-						$("#modal-imported-monsters .count").html(1);
-						$("#modal-imported-monsters").modal("show");
-					} else {
-						$("#modal-import-monsters-failure").modal("show");
-					}
-				});
-			}
-			$("#vault-import-file").val("");
+		$("#vault-import-file").change(e => {
+			Files.loadJson(e.target, "#modal-import-monsters-failure", contents => {
+				this.importRows(readCollection(contents));
+			});
 		});
 	}
 

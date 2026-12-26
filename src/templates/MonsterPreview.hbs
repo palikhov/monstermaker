@@ -24,7 +24,7 @@
 					</div>
 					{{#if display.quickstart}}
 						<div class="monster-quickstart">
-							<p>Уровень {{monster.description.level}} {{fmtTranslateRoles monster.description.role}}<br/> {{fmtTranslateRanks monster.description.rank}} <span class="solo-only">vs {{monster.description.players}} </span>({{fmtLocaleString monster.challenge.xp}} XP)</p>
+							<p>Уровень {{monster.description.level}} {{fmtTranslateRoles monster.description.role}}<br/> {{fmtTranslateRanks monster.description.rank}} <span class="solo-only">против {{monster.description.players}} </span>({{fmtLocaleString monster.challenge.xp}} опыта)</p>
 						</div>
 					{{/if}}
 				</div>
@@ -58,7 +58,7 @@
 						<li class="monster-speed">
 							<p>
 								<span class="label">Скорость</span>
-								<span>{{{fmtMonsterSpeeds monster.speeds}}}</span>
+								<span>{{fmtMonsterSpeeds monster.speeds}}</span>
 							</p>
 						</li>
 					{{/if}}
@@ -120,7 +120,7 @@
 								<span class="label">Навыки</span>
 								<span>
 									{{#each monster.skills}}
-										{{fmtCapitalise name}} {{fmtModifier modifier}}{{#unless @last}}, {{/unless}}
+										{{translate "skill" name}} {{fmtModifier modifier}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -132,7 +132,7 @@
 								<span class="label">Уязвимости к урону</span>
 								<span>
 									{{#each monster.vulnerabilities}}
-										{{this}}{{#unless @last}}, {{/unless}}
+										{{translate "damage" this}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -144,7 +144,7 @@
 								<span class="label">Сопротивления урону</span>
 								<span>
 									{{#each monster.resistances}}
-										{{this}}{{#unless @last}}, {{/unless}}
+										{{translate "damage" this}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -156,7 +156,7 @@
 								<span class="label">Иммунитет к урону</span>
 								<span>
 									{{#each monster.immunities}}
-										{{this}}{{#unless @last}}, {{/unless}}
+										{{translate "damage" this}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -168,7 +168,7 @@
 								<span class="label">Иммунитет к состояниям</span>
 								<span>
 									{{#each monster.conditions}}
-										{{this}}{{#unless @last}}, {{/unless}}
+										{{translate "condition" this}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -188,7 +188,7 @@
 								<span class="label">Языки</span>
 								<span>
 									{{#each monster.languages}}
-										{{fmtCapitalise this}}{{#unless @last}}, {{/unless}}
+										{{translate "language" this}}{{#unless @last}}, {{/unless}}
 									{{/each}}
 								</span>
 							</p>
@@ -199,13 +199,13 @@
                             <div>
                                 <span class="label">Опасность</span>
                                 <span>
-									{{{monster.challenge.rating}}} {{#unless display.quickstart}}({{fmtLocaleString monster.challenge.xp}} опыта){{/unless}}
+									{{monster.challenge.rating}} {{#unless display.quickstart}}({{fmtLocaleString monster.challenge.xp}} опыта){{/unless}}
 								</span>
                             </div>
                             <div>
                                 <span class="label">Бонус владения</span>
                                 <span>
-                                    + {{{monster.challenge.proficiency}}}
+                                    + {{monster.challenge.proficiency}}
                                 </span>
                             </div>
                         </li>
@@ -218,12 +218,12 @@
 					<li>
 						<p>
 							<span class="label">Атаки</span>
-							<span>{{#if monster.attack.isActive}}DC {{monster.attack.bonus}} против КЗ{{#if monster.attack.isActiveSmaller}} − 10{{/if}}{{/if}}{{#unless monster.attack.isActive}}{{fmtModifier monster.attack.bonus}} к попаданию{{/unless}}. <i>Попадание:</i> {{monster.attack.damage}} damage</span>
+							<span>{{#if monster.attack.isActive}}КС {{monster.attack.bonus}} против КЗ{{#if monster.attack.isActiveSmaller}} − 10{{/if}}{{/if}}{{#unless monster.attack.isActive}}{{fmtModifier monster.attack.bonus}} к попаданию{{/unless}}. <i>Попадание:</i> {{monster.attack.damage}} урона</span>
 						</p>
 					</li>
 					<li>
 						<p>
-							<span class="label">КС Атак</span>
+							<span class="label">КС атак</span>
 							<span>Основной КС {{monster.dc.primary}}, Вторичный КС {{monster.dc.secondary}}</span>
 						</p>
 					</li>
@@ -231,7 +231,7 @@
 						<li>
 							<p>
 								<span class="label">Активная Защита</span>
-								<span>{{#if monster.attack.isActiveSmaller}}<i>(Smaller Variant) </i>{{/if}}Вы не совершаете бросок атаки - вместо этого цель совершает бросок защиты.</span>
+								<span>{{#if monster.attack.isActiveSmaller}}<i>(Малый вариант) </i>{{/if}}Вы не совершаете бросок атаки - вместо этого цель совершает бросок защиты.</span>
 							</p>
 						</li>
 					{{/if}}

@@ -1,3 +1,4 @@
+import { labels, translate } from './localization.js';
 import './templates.js';
 
 /**
@@ -24,8 +25,20 @@ const Helpers = (function(){
 
 		// Helpers used by the blueprint form
 
+		Handlebars.registerHelper("translate", translate);
+		Handlebars.registerHelper("localizedOptions", function(group, value, fallback) {
+			const selected = value || fallback;
+			const entries = Object.entries(labels[group]);
+			// Preserve unfamiliar values from other versions on unrelated edits.
+			if (!entries.some(([key]) => key === selected)) entries.push([selected, selected]);
+			const escape = Handlebars.escapeExpression;
+			return new Handlebars.SafeString(entries.map(([key, label]) =>
+				'<option value="' + escape(key) + '"' + (key === selected ? ' selected' : '') + '>' + escape(label) + '</option>'
+			).join(""));
+		});
+
 		Handlebars.registerHelper('setValue', function(value) {
-			return (value == undefined || value == null) ? "" : "value=\"" + value.toString().replace(/"/g, "'") + "\"";
+			return value == null ? "" : 'value="' + Handlebars.escapeExpression(value) + '"';
 		});
 
 		Handlebars.registerHelper('customToggle', function(state) {
@@ -45,7 +58,7 @@ const Helpers = (function(){
 		});
 
 		Handlebars.registerHelper('fmtTextarea', function(value) {
-			return (value) ? value.replace(/\r\n|\n/g, "&#10;") : null;
+			return (value) ? Handlebars.escapeExpression(value).replace(/\r\n|\n/g, "&#10;") : null;
 		});
 
 		Handlebars.registerHelper('fmtModifier', function(value) {
@@ -126,7 +139,6 @@ const Helpers = (function(){
 				truesight: "истинное зрение",
 			}
 			senses.forEach(function(sense, index) {
-				console.log(sense.type)
 				switch(sense.type) {
 					case "other":
 						output += sense.value;
@@ -191,7 +203,7 @@ const Helpers = (function(){
 					if (j < group[key].length - 1) {
 						output += "/";
 					} else {
-						output += ")</i> DC " + save.modifier;
+						output += ")</i> КС " + save.modifier;
 					}
 				});
 				if (i < order.length - 1) {
@@ -211,7 +223,7 @@ const Helpers = (function(){
 					if (j < group[key].length - 1) {
 						output += "/";
 					} else {
-						output += ")_ DC " + save.modifier;
+						output += ")_ КС " + save.modifier;
 					}
 				});
 				if (i < order.length - 1) {
@@ -222,11 +234,11 @@ const Helpers = (function(){
 		});
 
 		Handlebars.registerHelper('fmtGMBinderMarkdown', function(text) {
-			let output = text;
+			let output = text || "";
 			output = output.replace(/<\/?b>/g, "**");
 			output = output.replace(/<\/?i>/g, "_");
 			output = output.replace(/<span class="line-break">&nbsp;<\/span>/g, "\n> ");
-			return output;
+			return output.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 		});
 	}
 
@@ -275,13 +287,13 @@ const Helpers = (function(){
 	function formatMonsterDescription(size, type, tags, alignment) {
 		let output = "";
 		if (size != null) {
-			output += size;
+			output += translate("size", size);
 		}
 		if (type != null) {
 			if (output.length != 0) {
 				output += " ";
 			}
-			output += type;
+			output += translate("type", type);
 		}
 		if (tags != null && tags.length > 0) {
 			if (output.length != 0) {
@@ -300,7 +312,7 @@ const Helpers = (function(){
 			if (output.length != 0) {
 				output += ", ";
 			}
-			output += alignment;
+			output += translate("alignment", alignment);
 		}
 		return output;
 	}

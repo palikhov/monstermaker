@@ -1,9 +1,11 @@
 {
   "name": "giffyglyphs_monster_maker",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "type": "module",
   "scripts": {
     "build": "gulp",
+    "test": "node --test",
+    "test:browser": "npm run build && node e2e/browser.mjs",
     "watch": "gulp build-and-watch",
     "preview": "gulp webserver"
   },
@@ -24,6 +26,7 @@
     "gulp-using": "^0.1.1",
     "handlebars": "^4.7.7",
     "minimist": "^1.2.8",
+    "playwright-core": "^1.66.1",
     "require-dir": "^1.2.0",
     "sass": "^1.62.1",
     "vinyl-buffer": "^1.0.1",

@@ -1,3 +1,5 @@
+import { observeNotices, damagedData } from "../persistence.js";
+import Files from "../files.js";
 import Component from './Component.js';
 import Router from '../router.js';
 import Storage from '../storage.js';
@@ -40,6 +42,14 @@ class TheApp extends Component {
 	 */
 	attachListeners() {
 
+		const notice = $("#storage-notice");
+		observeNotices(messages => {
+			notice.prop("hidden", messages.length === 0);
+			notice.find("span").text(messages.join(" "));
+			notice.find("button").prop("hidden", !Object.keys(damagedData()).length);
+		});
+		notice.find("button").click(() => Files.saveJson("monster-recovery", damagedData()));
+
 		// Listen for any route changes and update the app components.
 		document.addEventListener("route:changed", this.onRouteChange.bind(this));
 
@@ -56,7 +66,7 @@ class TheApp extends Component {
 		// Settings: Confirm wipe data
 		$(this.el + " .btn-wipe-data-confirm").click(function() {
 			$(this).closest(".setting").removeClass("confirm");
-			Storage.clear();
+			if (!Storage.clear()) return;
 			$(this).closest(".setting").addClass("confirmed");
 			Router.setUrl('/laboratory');
 			Tracking.sendEvent('app-header', 'click-wipe-data');
@@ -119,10 +129,10 @@ class TheApp extends Component {
 		});
 
 		$(this.el + " #modal-settings .btn-save").click(function() {
-			let settings = Storage.getSettings();
+			let settings = { ...Storage.getSettings(), theme: {} };
 			settings.theme.monster = $("#modal-settings .settings-theme").val();
 			settings.defence = $("#modal-settings .settings-defence").val();
-			Storage.setSettings(settings);
+			if (!Storage.setSettings(settings)) return;
 			// Trigger a change in any open monster profiles to rerender the template.
 			$("select[name='display.theme']").trigger("change");
 		});

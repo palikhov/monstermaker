@@ -15,7 +15,7 @@ import dartSass from "sass";
 import gulpSass from "gulp-sass";
 
 const sass = gulpSass(dartSass);
-const app = "2.0.1";
+const app = "2.0.2";
 
 /*
  * Purge all build content.
@@ -122,29 +122,10 @@ gulp.task("watch", function (cb) {
     gulp.series(["build-images"])
   );
   gulp.watch("src/pages/**/*.html", gulp.series(["build-pages"]));
-  gulp.watch("src/scripts/**/*.js", gulp.series(["build-scripts"]));
+  gulp.watch(["src/scripts/**/*.js", "!src/scripts/templates.js"], gulp.series(["build-scripts"]));
   gulp.watch("src/templates/**/*.hbs", gulp.series(["build-scripts"]));
   gulp.watch("src/stylesheets/**/*.scss", gulp.series(["build-stylesheets"]));
 });
-
-/*
- * Master build tasks.
- */
-gulp.task(
-  "build",
-  gulp.series(
-    "purge",
-    gulp.parallel(
-      "build-images",
-      "build-scripts",
-      "build-stylesheets",
-      "build-pages"
-    ),
-    function (cb) {
-      return cb();
-    }
-  )
-);
 
 /*
  * Master build tasks.

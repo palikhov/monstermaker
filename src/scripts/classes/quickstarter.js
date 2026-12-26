@@ -179,7 +179,7 @@ class Quickstarter {
 			29: ['12','21','24','29'],
 			30: ['12','22','25','30']
 		};
-		if (this.level < -3 || this.level > 30) {
+		if (!Number.isInteger(this.level) || this.level < -3 || this.level > 30) {
 			return "—";
 		} else {
 			let rankIndex = ["minion", "standard", "elite", "solo"].indexOf(this.rank.id);
@@ -224,7 +224,7 @@ class Quickstarter {
 			"29": 135000,
 			"30": 155000
 		};
-		if (this.level < -3 || this.level > 30) {
+		if (!Number.isInteger(this.level) || this.level < -3 || this.level > 30) {
 			return "—";
 		} else {
 			return Math.max(Math.floor(xp[this.level] * this.role.xp * this.rank.xp), 1);

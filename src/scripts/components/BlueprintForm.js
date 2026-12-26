@@ -24,7 +24,14 @@ class BlueprintForm extends Component {
 
 		// Update the laboratory blueprint when the form is changed.
 		$(this.el).on("change", "form", function(e) {
-			let data = $(e.currentTarget).serializeToJSON({associativeArrays: false});
+			const level = e.currentTarget.elements.namedItem("description.level");
+			if (level.value !== "" && !Number.isSafeInteger(level.valueAsNumber)) {
+				level.value = this.data.blueprint.getLevel() ?? "";
+				level.setCustomValidity("Уровень должен быть целым числом.");
+				level.reportValidity();
+				level.setCustomValidity("");
+			}
+			const data = $(e.currentTarget).serializeToJSON({associativeArrays: false});
 			$(this.el + " form").attr("data-method", data.method);
 			$(this.el + " form").attr("data-rank", data.description.rank);
 			this.data.blueprint = new Blueprint(data);

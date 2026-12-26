@@ -1,3 +1,5 @@
+import { readStored, writeStored, clearStored } from "./persistence.js";
+import { isObject, readBlueprint } from "./imports.js";
 import Blueprint from './classes/blueprint.js';
 import Challenge from './classes/challenge.js';
 import DEFAULT_RANKS from './consts/default_ranks.js';
@@ -32,7 +34,7 @@ const Storage = (function() {
 		blueprint.setSpeedNormal("30 ft.");
 		blueprint.setLanguages([
 			{
-				name: "Общий",
+				name: "common",
 				custom: null
 			}
 		]);
@@ -147,29 +149,53 @@ const Storage = (function() {
 	 * Load the storage details from localStorage, or use defaults if no data exists.
 	 */
 	function load() {
-		let laboratory = localStorage.getItem("laboratory");
-		data.laboratory = (laboratory == null) ? getDefaultLaboratory() : JSON.parse(laboratory);
-		data.laboratory.blueprint = new Blueprint(data.laboratory.blueprint);
+		data.settings = readStored("settings", settings => {
+			if (!isObject(settings) || !isObject(settings.theme) || typeof settings.theme.monster !== "string") {
+				throw new TypeError("settings");
+			}
+			return { ...getDefaultSettings(), ...settings };
+		}, getDefaultSettings);
 
-		let monsters = localStorage.getItem("monsters");
-		data.vault.monsters = (monsters == null) ? getDefaultMonsters() : JSON.parse(monsters);
-		data.vault.monsters.forEach(function(monster, index) {
-			data.vault.monsters[index].blueprint = new Blueprint(data.vault.monsters[index].blueprint);
-		});
+		data.laboratory = readStored("laboratory", entry => ({
+			blueprint: readBlueprint(entry.blueprint),
+			display: isObject(entry.display) ? entry.display : {}
+		}), getDefaultLaboratory);
+
+		data.vault.monsters = readStored("monsters", readVault, getDefaultMonsters,
+			(records, backup = []) => readVault(records, new Map(backup.map(row => [row.id, row]))));
 		refreshVaultId();
-
-		let settings = localStorage.getItem("settings");
-		data.settings = (settings == null) ? getDefaultSettings() : JSON.parse(settings);
 	}
 
-	/**
-	 * Clear stored data and wipe the localStorage bins.
-	 */
+	function readVault(records, fallback = null) {
+		if (!Array.isArray(records)) throw new TypeError("vault");
+		const ids = new Set();
+		const result = [];
+		for (const record of records) {
+			try {
+				const id = Number(record.id);
+				if (!Number.isSafeInteger(id) || id < 0 || ids.has(id)) throw new TypeError("id");
+				result.push({ id, created: record.created, updated: record.updated, blueprint: readBlueprint(record.blueprint) });
+				ids.add(id);
+			} catch (error) {
+				if (!fallback) throw error;
+				// Recover only the broken row. Keep newer rows and respect deletions.
+				const id = Number(record?.id);
+				if (fallback.has(id) && !ids.has(id)) {
+					result.push(fallback.get(id));
+					ids.add(id);
+				}
+			}
+		}
+		return result;
+	}
+
 	function clear() {
+		if (!clearStored()) return false;
 		data.laboratory = getDefaultLaboratory();
-		data.vault.monsters = getDefaultMonsters();
+		data.settings = getDefaultSettings();
+		data.vault.monsters = [];
 		data.vault.id = 1;
-		localStorage.clear();
+		return true;
 	}
 
 	/**
@@ -183,26 +209,19 @@ const Storage = (function() {
 	 * Sets the laboratory blueprint and updates localStorage.
 	 * @param {object} blueprint - The new laboratory blueprint.
 	 */
-	function setLaboratoryBlueprint(blueprint) {
-		data.laboratory.blueprint = blueprint;
-		localStorage.setItem("laboratory", JSON.stringify(data.laboratory));
-		document.dispatchEvent(new CustomEvent("storage:blueprint:changed", { detail: null }));
+	function setLaboratoryBlueprint(blueprint, display = data.laboratory.display) {
+		const next = { blueprint, display };
+		if (!writeStored("laboratory", next, blueprint !== data.laboratory.blueprint)) return false;
+		data.laboratory = next;
+		return true;
 	}
 
-	/**
-	 * Gets the laboratory display settings.
-	 */
 	function getLaboratoryDisplay() {
-		return data.laboratory.display;
+		return { ...data.laboratory.display };
 	}
 
-	/**
-	 * Sets the laboratory display settings and updates localStorage.
-	 * @param {object} display - The laboratory display settings.
-	 */
 	function setLaboratoryDisplay(display) {
-		data.laboratory.display = display;
-		localStorage.setItem("laboratory", JSON.stringify(data.laboratory));
+		return setLaboratoryBlueprint(data.laboratory.blueprint, display);
 	}
 
 	/**
@@ -251,111 +270,61 @@ const Storage = (function() {
 	 * Sets the vaulted monster collection.
 	 */
 	function setMonsters(monsters) {
+		if (!writeStored("monsters", monsters)) return false;
 		data.vault.monsters = monsters;
 		refreshVaultId();
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
-	}
-
-	/**
-	 * Gets a monster entry from storage.
-	 */
-	function getMonster(id) {
-		let index = data.vault.monsters.findIndex(x => x.id == id);
-		return (index == -1) ? null : data.vault.monsters[index];
-	}
-
-	/**
-	 * Deletes a monster entry from storage.
-	 */
-	function deleteMonster(id) {
-		data.vault.monsters = data.vault.monsters.filter(x => x.id != id);
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
-	}
-
-	/**
-	 * Saves a monster blueprint to the vault.
-	 * @param {object} blueprint - The blueprint to save.
-	 * @returns {number} The id of the new monster.
-	 */
-	function saveMonster(blueprint) {
-		if (data.vault.monsters.findIndex(x => x.id == data.vault.id) != -1) {
-			refreshVaultId();
-		}
-		let newId = data.vault.id;
-		data.vault.id += 1;
-		data.vault.monsters.push({
-			id: newId,
-			blueprint: blueprint,
-			created: Date.now(),
-			updated: Date.now()
-		});
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
-		return newId;
+		return true;
 	}
 
 	function refreshVaultId() {
-		data.vault.id = (data.vault.monsters.length > 0) ? Math.max(...data.vault.monsters.map(x => x.id)) + 1 : 1;
+		data.vault.id = data.vault.monsters.reduce((next, row) => Math.max(next, row.id + 1), 1);
 	}
 
-	/**
-	 * Imports a collection of monster records to the vault.
-	 * @param {collection} records - The monster records.
-	 */
+	function getMonster(id) {
+		return data.vault.monsters.find(row => row.id == id) || null;
+	}
+
+	function deleteMonster(id) {
+		return setMonsters(data.vault.monsters.filter(row => row.id != id));
+	}
+
+	function saveMonster(blueprint) {
+		const id = data.vault.id;
+		const now = Date.now();
+		const row = { id, blueprint: new Blueprint(blueprint), created: now, updated: now };
+		return setMonsters([...data.vault.monsters, row]) ? id : null;
+	}
+
 	function importMonsters(records) {
-		refreshVaultId();
-		records.forEach(function(record) {
-			data.vault.monsters.push({
-				id: data.vault.id,
-				blueprint: new Blueprint(record.blueprint ? record.blueprint : record),
-				created: record.created ? new Date(record.created) : new Date(),
-				updated: record.updated ? new Date(record.updated) : new Date()
-			});
-			data.vault.id += 1;
-		});
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
+		// Validate the entire batch before assigning any IDs or changing the vault.
+		const additions = records.map((record, index) => ({
+			id: data.vault.id + index,
+			blueprint: readBlueprint(record.blueprint || record),
+			created: record.created ?? Date.now(),
+			updated: record.updated ?? Date.now()
+		}));
+		return setMonsters([...data.vault.monsters, ...additions]);
 	}
 
-	/**
-	 * Imports one monster records to the vault.
-	 * @param {object} record - The monster record.
-	 */
 	function importMonster(record) {
-		refreshVaultId();
-		data.vault.monsters.push({
-			id: data.vault.id,
-			blueprint: new Blueprint(record.blueprint ? record.blueprint : record),
-			created: record.created ? new Date(record.created) : new Date(),
-			updated: record.updated ? new Date(record.updated) : new Date()
-		});
-		data.vault.id += 1;
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
+		return importMonsters([record]);
 	}
 
-	/**
-	 * Updates an existing monster blueprint in the vault.
-	 * @param {number} id - The index of the currenty monster.
-	 * @param {object} blueprint - The new blueprint to save.
-	 */
 	function updateMonster(id, blueprint) {
-		let index = data.vault.monsters.findIndex(x => x.id == id);
-		data.vault.monsters[index].blueprint = blueprint;
-		data.vault.monsters[index].updated = Date.now();
-		localStorage.setItem("monsters", JSON.stringify(data.vault.monsters));
+		const row = getMonster(id);
+		if (!row) return false;
+		const updated = { ...row, blueprint, updated: Date.now() };
+		return setMonsters(data.vault.monsters.map(entry => entry === row ? updated : entry));
 	}
 
-	/**
-	 * Gets the app settings.
-	 */
 	function getSettings() {
 		return data.settings;
 	}
 
-	/**
-	 * Sets the app settings.
-	 */
 	function setSettings(settings) {
+		if (!writeStored("settings", settings)) return false;
 		data.settings = settings;
-		localStorage.setItem("settings", JSON.stringify(data.settings));
+		return true;
 	}
 
 	return {

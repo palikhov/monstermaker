@@ -70,46 +70,19 @@
 					<div class="form-group">
 						<label>Размер</label>
 						<select class="form-control" name="description.size">
-							<option value="Крошечный" {{selected blueprint.description.size "tiny"}}>Крошечный</option>
-							<option value="Маленький" {{selected blueprint.description.size "small"}}>Маленький</option>
-							<option value="Средний" {{selectedDefault blueprint.description.size "medium"}}>Средний</option>
-							<option value="Большой" {{selected blueprint.description.size "large"}}>Большой</option>
-							<option value="Огромный" {{selected blueprint.description.size "huge"}}>Огромный</option>
-							<option value="Гигантский" {{selected blueprint.description.size "gargantuan"}}>Гигантский</option>
+							{{localizedOptions "size" blueprint.description.size "medium"}}
 						</select>
 					</div>
 					<div class="form-group">
 						<label>Тип</label>
 						<select class="form-control" name="description.type">
-							<option value="Абберация" {{selected blueprint.description.type "aberration"}}>Абберация</option>
-							<option value="Животное" {{selected blueprint.description.type "beast"}}>Животное</option>
-							<option value="Небожитель" {{selected blueprint.description.type "celestial"}}>Небожитель</option>
-							<option value="Конструкт" {{selected blueprint.description.type "construct"}}>Конструкт</option>
-							<option value="Дракон" {{selected blueprint.description.type "dragon"}}>Дракон</option>
-							<option value="Элементаль" {{selected blueprint.description.type "elemental"}}>Элементаль</option>
-							<option value="Фея" {{selected blueprint.description.type "fey"}}>Фея</option>
-							<option value="Исчадие" {{selected blueprint.description.type "fiend"}}>Исчадие</option>
-							<option value="Великан" {{selected blueprint.description.type "giant"}}>Великан</option>
-							<option value="Гуманоид" {{selectedDefault blueprint.description.type "humanoid"}}>Гуманоид</option>
-							<option value="Монстр" {{selected blueprint.description.type "monstrosity"}}>Монстр</option>
-							<option value="Слизь" {{selected blueprint.description.type "ooze"}}>Слизь</option>
-							<option value="Растение" {{selected blueprint.description.type "plant"}}>Растение</option>
-							<option value="Нежить" {{selected blueprint.description.type "undead"}}>Нежить</option>
+							{{localizedOptions "type" blueprint.description.type "humanoid"}}
 						</select>
 					</div>
 					<div class="form-group">
 						<label>Мировоззрение</label>
 						<select class="form-control" name="description.alignment">
-							<option value="Законно Доброе" {{selected blueprint.description.alignment "lawful good"}}>Законно Доброе</option>
-							<option value="Нейтрально Доброе" {{selected blueprint.description.alignment "neutral good"}}>Нейтрально Доброе</option>
-							<option value="Хаотично Доброе" {{selected blueprint.description.alignment "chaotic good"}}>Хаотично Доброе</option>
-							<option value="Законно Нейтральное" {{selected blueprint.description.alignment "lawful neutral"}}>Законно Нейтральное</option>
-							<option value="Нейтральное" {{selectedDefault blueprint.description.alignment "neutral"}}>Нейтральное</option>
-							<option value="Хаотично Нейтральное" {{selected blueprint.description.alignment "chaotic neutral"}}>Хаотично Нейтральное</option>
-							<option value="Законно Злое" {{selected blueprint.description.alignment "lawful evil"}}>Законно Злое</option>
-							<option value="Нейтрально Злое" {{selected blueprint.description.alignment "neutral evil"}}>Нейтрально Злое</option>
-							<option value="Хаотично Злое" {{selected blueprint.description.alignment "chaotic evil"}}>Хаотично Злое</option>
-							<option value="Без мировоззрения" {{selected blueprint.description.alignment "unaligned"}}>Без мировоззрения</option>
+							{{localizedOptions "alignment" blueprint.description.alignment "unaligned"}}
 						</select>
 					</div>
 				</div>
@@ -150,7 +123,7 @@
 						<select class="form-control" name="display.theme">
 							<option value="default" {{selected blueprint.display.theme "default"}}>По умолчанию</option>
 							<option value="diamond" {{selected blueprint.display.theme "diamond"}}>Алмаз</option>
-							<option value="giffyglyph" {{selected blueprint.display.theme "gg"}}>GG</option>
+							<option value="giffyglyph" {{selected blueprint.display.theme "giffyglyph"}}>GG</option>
 							<option value="5e" {{selected blueprint.display.theme "5e"}}>5e</option>
 							<option value="transparent" {{selected blueprint.display.theme "transparent"}}>Прозрачный</option>
 						</select>
@@ -766,13 +739,13 @@
 		</div>
         <div class="card repeatable-section" data-path="bonus_actions" data-template="BlueprintFormTraitAction">
             <div class="card-header">
-                <button class="btn btn-link collapsed" type="button" data-toggle="collapse" data-target="#blueprint-action" {{#if display.blueprint-action}}aria-expanded="true"{{/if}}>
+                <button class="btn btn-link collapsed" type="button" data-toggle="collapse" data-target="#blueprint-bonus-action" {{#if display.blueprint-bonus-action}}aria-expanded="true"{{/if}}>
                     <span class="fas fa-chevron-right"></span>
                     <span class="title">Бонусные действия</span>
                     <span class="badge">{{blueprint.bonus_actions.length}}</span>
                 </button>
             </div>
-            <div id="blueprint-action" class="collapse {{#if display.blueprint-action}}show{{/if}}" data-parent="#accordion-blueprint">
+            <div id="blueprint-bonus-action" class="collapse {{#if display.blueprint-bonus-action}}show{{/if}}" data-parent="#accordion-blueprint">
                 <div class="card-body">
                     {{#each blueprint.bonus_actions}}
                         {{> BlueprintFormTraitAction this}}

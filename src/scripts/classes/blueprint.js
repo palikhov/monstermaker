@@ -1,3 +1,17 @@
+import { normalize } from "../localization.js";
+
+function parseString(value) {
+	return value == null || String(value).trim() === "" ? null : String(value);
+}
+
+function parseNumber(value) {
+	return parseString(value) == null ? null : Number(value);
+}
+
+function parseArray(array, map) {
+	return array == null ? [] : array.map(map);
+}
+
 /**
  * A monster blueprint containing a set of user inputs.
  * Blueprints are saved and used to create monsters.
@@ -9,9 +23,9 @@ class Blueprint {
 		this.method = "quickstart";
 		this.description = {
 			name: null,
-			size: "Средний",
-			type: "Гуманоид",
-			alignment: "Без мировоззрения",
+			size: "medium",
+			type: "humanoid",
+			alignment: "unaligned",
 			level: 1,
 			role: "striker",
 			rank: "standard",
@@ -116,6 +130,7 @@ class Blueprint {
 			switch (options.vid) {
 				case null:
 				case undefined:
+				case "0":
 				case 0:
 					this.load_v0(options);
 					break;
@@ -130,16 +145,20 @@ class Blueprint {
 		this.vid = 1;
 		this.method = options.method ? parseString(options.method) : this.method;
 		this.description.name = options.name ? parseString(options.name) : this.description.name;
-		this.description.size = options.size ? parseString(options.size) : this.description.size;
-		this.description.type = options.type ? parseString(options.type) : this.description.type;
-		this.description.alignment = options.alignment ? parseString(options.alignment) : this.description.alignment;
-		this.description.level = options.level ? parseNumber(options.level) : this.description.level;
+		this.description.size = normalize("size", parseString(options.size)) || this.description.size;
+		this.description.alignment = normalize("alignment", parseString(options.alignment)) || this.description.alignment;
+		// Older files use type for either the rank or the creature type.
+		const type = parseString(options.type);
+		const isRank = type && ["minion", "standard", "elite", "solo"].includes(type.toLowerCase());
+		if (type && !isRank) this.description.type = normalize("type", type);
+		const rank = parseString(options.rank) || (isRank ? type : null);
+		this.description.level = options.level != null ? parseNumber(options.level) : this.description.level;
 		this.description.role = options.role ? parseString(options.role.toLowerCase()) : this.description.role;
-		this.description.rank = options.type ? parseString(options.type.toLowerCase()) : this.description.rank;
+		this.description.rank = rank ? rank.toLowerCase() : this.description.rank;
 		this.description.players = options.partySize ? parseNumber(options.partySize) : this.description.players;
 		let abilitiesQuickstart = (options.abilities && Array.isArray(options.abilities)) ? options.abilities.map(function(ability) { return { ability: ability }}) : this.abilities.quickstart;
 		this.abilities.quickstart = abilitiesQuickstart;
-		this.savingThrows.quickstart = abilitiesQuickstart;
+		this.savingThrows.quickstart = abilitiesQuickstart.map(entry => ({ ...entry }));
 		this.traits = parseArray(options.traits, function(trait) {
 			return {
 				name: parseString(trait.name),
@@ -151,18 +170,6 @@ class Blueprint {
 				detail: options.notes
 			});
 		}
-
-		function parseString(value) {
-			return (value == undefined || value == null || $.trim(value).length == 0) ? null : value;
-		}
-
-		function parseNumber(value) {
-			return (value == undefined || value == null || $.trim(value).length == 0) ? null : Number(value);
-		}
-
-		function parseArray(array, map) {
-			return (array == undefined || array == null) ? [] : array.map(map);
-		}
 	}
 
 	load_v1(options) {
@@ -170,12 +177,12 @@ class Blueprint {
 		this.method = options.method ? parseString(options.method) : this.method;
 		this.description = {
 			name: options.description ? parseString(options.description.name) : this.description.name,
-			size: options.description ? parseString(options.description.size) : this.description.size,
-			type: options.description ? parseString(options.description.type) : this.description.type,
-			alignment: options.description ? parseString(options.description.alignment) : this.description.alignment,
+			size: options.description ? normalize("size", parseString(options.description.size)) : this.description.size,
+			type: options.description ? normalize("type", parseString(options.description.type)) : this.description.type,
+			alignment: options.description ? normalize("alignment", parseString(options.description.alignment)) : this.description.alignment,
 			level: options.description ? parseNumber(options.description.level) : this.description.level,
-			role: options.description ? parseString(options.description.role) : this.description.striker,
-			rank: options.description ? parseString(options.description.rank) : this.description.standard,
+			role: options.description ? parseString(options.description.role) : this.description.role,
+			rank: options.description ? parseString(options.description.rank) : this.description.rank,
 			players: options.description ? parseNumber(options.description.players) : this.description.players,
 			phase: options.description ? parseNumber(options.description.phase) : this.description.phase,
 			phases: options.description ? parseNumber(options.description.phases) : this.description.phases
@@ -193,6 +200,7 @@ class Blueprint {
 				position: options.display && options.display.image ? parseString(options.display.image.position) : this.display.image.position
 			}
 		};
+		if (this.display.theme === "gg") this.display.theme = "giffyglyph";
 		this.ac = {
 			base: options.ac ? parseNumber(options.ac.base) : this.ac.base,
 			modifier: options.ac ? parseNumber(options.ac.modifier) : this.ac.modifier,
@@ -214,7 +222,7 @@ class Blueprint {
 			swim: options.speed ? parseString(options.speed.swim) : this.speed.swim,
 			other: options.speed ? parseString(options.speed.other) : this.speed.other
 		};
-		let abilitiesQuickstart = options.abilities ? options.abilities.quickstart : this.abilities.quickstart;
+		let abilitiesQuickstart = options.abilities && options.abilities.quickstart ? options.abilities.quickstart : this.abilities.quickstart;
 		this.abilities = {
 			str: options.abilities ? parseNumber(options.abilities.str) : this.abilities.str,
 			dex: options.abilities ? parseNumber(options.abilities.dex) : this.abilities.dex,
@@ -233,16 +241,16 @@ class Blueprint {
 				ability: parseString(savingThrow.ability)
 			};
 		});
-		let savingThrowsQuickstartMode = options.savingThrows ? options.savingThrows.quickstartMode : this.savingThrows.quickstartMode;
-		let savingThrowsQuickstart = options.savingThrows ? options.savingThrows.quickstart : this.savingThrows.quickstart;
+		let savingThrowsQuickstartMode = options.savingThrows && options.savingThrows.quickstartMode ? options.savingThrows.quickstartMode : this.savingThrows.quickstartMode;
+		let savingThrowsQuickstart = options.savingThrows && options.savingThrows.quickstart ? options.savingThrows.quickstart : this.savingThrows.quickstart;
 		this.savingThrows = {
 			manual: savingThrowsManual,
 			quickstartMode: savingThrowsQuickstartMode,
-			quickstart: savingThrowsQuickstart
+			quickstart: parseArray(savingThrowsQuickstart, entry => ({ ability: parseString(entry.ability) }))
 		};
 		this.skills = parseArray(options.skills, function(skill) {
 			return {
-				name: parseString(skill.name),
+				name: normalize("skill", parseString(skill.name)),
 				custom: {
 					name: parseString(skill.custom ? skill.custom.name : ""),
 					ability: parseString(skill.custom ? skill.custom.ability : "")
@@ -252,25 +260,25 @@ class Blueprint {
 		});
 		this.vulnerabilities = parseArray(options.vulnerabilities, function(vulnerability) {
 			return {
-				type: parseString(vulnerability.type),
+				type: normalize("damage", parseString(vulnerability.type)),
 				custom: parseString(vulnerability.custom)
 			};
 		});
 		this.resistances = parseArray(options.resistances, function(resistance) {
 			return {
-				type: parseString(resistance.type),
+				type: normalize("damage", parseString(resistance.type)),
 				custom: parseString(resistance.custom)
 			};
 		});
 		this.immunities = parseArray(options.immunities, function(immunity) {
 			return {
-				type: parseString(immunity.type),
+				type: normalize("damage", parseString(immunity.type)),
 				custom: parseString(immunity.custom)
 			};
 		});
 		this.conditions = parseArray(options.conditions, function(condition) {
 			return {
-				type: parseString(condition.type == "unconcious" ? "unconscious" : condition.type),
+				type: normalize("condition", parseString(condition.type)),
 				custom: parseString(condition.custom)
 			};
 		});
@@ -283,7 +291,7 @@ class Blueprint {
 		};
 		this.languages = parseArray(options.languages, function(language) {
 			return {
-				name: parseString(language.name),
+				name: normalize("language", parseString(language.name)),
 				custom: parseString(language.custom)
 			};
 		});
@@ -341,19 +349,7 @@ class Blueprint {
 			return {
 				detail: parseString(note.detail)
 			};
-		})
-
-		function parseString(value) {
-			return (value == undefined || value == null || $.trim(value).length == 0) ? null : value;
-		}
-
-		function parseNumber(value) {
-			return (value == undefined || value == null || $.trim(value).length == 0) ? null : Number(value);
-		}
-
-		function parseArray(array, map) {
-			return (array == undefined || array == null) ? [] : array.map(map);
-		}
+		});
 	}
 
 	getVid() {

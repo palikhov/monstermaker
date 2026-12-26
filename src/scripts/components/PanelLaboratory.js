@@ -1,12 +1,11 @@
+import Blueprint from '../classes/blueprint.js';
+import { readSingle } from "../imports.js";
 import Component from './Component.js';
 import BlueprintForm from './BlueprintForm.js';
 import MonsterPreview from './MonsterPreview.js';
 import Storage from '../storage.js';
-import Blueprint from '../classes/blueprint.js';
-import Monster from '../classes/monster.js';
 import Frankenstein from '../frankenstein.js';
 import Router from '../router.js';
-import Helpers from '../helpers.js';
 import Exporters from '../exporters.js';
 import Files from '../files.js';
 import Tracking from '../tracking.js';
@@ -57,7 +56,7 @@ class PanelLaboratory extends Component {
 
 		$(this.el).on("blueprint:changed", function(e) {
 			Storage.setLaboratoryBlueprint(this.children["blueprint"].data.blueprint);
-			let monster = Frankenstein.createMonster(Storage.getLaboratoryBlueprint());
+			let monster = Frankenstein.createMonster(this.children.blueprint.data.blueprint);
 			this.children["preview"].setMonster(monster);
 		}.bind(this));
 
@@ -69,8 +68,7 @@ class PanelLaboratory extends Component {
 		$(this.el).on("click", "#modal-laboratory-reset .btn-confirm", function() {
 			$("#modal-laboratory-reset").one("hidden.bs.modal", function() {
 				let laboratory = Storage.getDefaultLaboratory();
-				Storage.setLaboratoryBlueprint(laboratory.blueprint);
-				Storage.setLaboratoryDisplay(laboratory.display);
+				if (!Storage.setLaboratoryBlueprint(laboratory.blueprint, laboratory.display)) return;
 				this.children["blueprint"].setBlueprintAndDisplay(
 					Storage.getLaboratoryBlueprint(),
 					Storage.getLaboratoryDisplay()
@@ -86,14 +84,14 @@ class PanelLaboratory extends Component {
 		// Reset the laboratory
 		$(this.el).on("click", "#modal-laboratory-clear .btn-confirm", function() {
 			$("#modal-laboratory-clear").one("hidden.bs.modal", function() {
-				let blueprint = Storage.getLaboratoryBlueprint();
+				const blueprint = new Blueprint(this.children.blueprint.data.blueprint);
 				blueprint.setTraits([]);
 				blueprint.setActions([]);
 				blueprint.setBonusActions([]);
 				blueprint.setReactions([]);
 				blueprint.setLegendaryActions([]);
 				blueprint.setLairActions([]);
-				Storage.setLaboratoryBlueprint(blueprint);
+				if (!Storage.setLaboratoryBlueprint(blueprint)) return;
 				this.children["blueprint"].setBlueprintAndDisplay(
 					Storage.getLaboratoryBlueprint(),
 					Storage.getLaboratoryDisplay()
@@ -108,10 +106,10 @@ class PanelLaboratory extends Component {
 
 		// Save the current blueprint to the vault
 		$(this.el).on("click", ".btn-save", function() {
-			let id = Storage.saveMonster(Storage.getLaboratoryBlueprint());
+			const id = Storage.saveMonster(this.children.blueprint.data.blueprint);
+			if (id === null) return;
 			let laboratory = Storage.getDefaultLaboratory();
-			Storage.setLaboratoryBlueprint(laboratory.blueprint);
-			Storage.setLaboratoryDisplay(laboratory.display);
+			Storage.setLaboratoryBlueprint(laboratory.blueprint, laboratory.display);
 			Router.setUrl("/vault/" + id, { showModal: "modal-new-monster" });
 			Tracking.sendEvent('laboratory', 'click-save');
 		}.bind(this));
@@ -146,31 +144,23 @@ class PanelLaboratory extends Component {
 			Tracking.sendEvent('laboratory', 'click-show-gmbinder');
 		}.bind(this));
 
-		// Import monsters into the vault
-		$(this.el).on("click", ".btn-import-from-json", function() {
+		$(this.el).on("click", ".btn-import-from-json", () => {
 			$("#laboratory-import-file").click();
 			Tracking.sendEvent('laboratory', 'click-import-json');
-		}.bind(this));
+		});
 
-		let panel = this;
-		$(this.el + " " + "#laboratory-import-file").change(function() {
-			if (this.files && this.files.length > 0) {
-				Files.loadTextFile(this.files[0], function (e) {
-					let contents = JSON.parse(e.target.result);
-					if (contents["blueprint"]) {
-						Storage.setLaboratoryBlueprint(new Blueprint(contents["blueprint"]));
-						panel.children["blueprint"].data.blueprint = Storage.getLaboratoryBlueprint();
-						$(panel.el).trigger("blueprint:changed");
-						panel.children["blueprint"].render();
-						$([document.documentElement, document.body]).animate({
-							scrollTop: $(".laboratory").offset().top - ($(".app-header").outerHeight() + 10)
-						}, 400);
-					} else {
-						$("#modal-import-blueprint-failure").modal("show");
-					}
-				});
-			}
-			$("#laboratory-import-file").val("");
+		$("#laboratory-import-file").change(e => {
+			Files.loadJson(e.target, "#modal-import-blueprint-failure", contents => {
+				const blueprint = readSingle(contents);
+				const monster = Frankenstein.createMonster(blueprint);
+				if (!Storage.setLaboratoryBlueprint(blueprint)) return;
+				const form = this.children.blueprint;
+				form.setBlueprintAndDisplay(blueprint, form.data.display);
+				this.children.preview.setMonster(monster);
+				$([document.documentElement, document.body]).animate({
+					scrollTop: $(".laboratory").offset().top - ($(".app-header").outerHeight() + 10)
+				}, 400);
+			});
 		});
 	}
 
@@ -178,7 +168,7 @@ class PanelLaboratory extends Component {
 	 * Exports the monster vault to a json file.
 	 */
 	exportBlueprint() {
-		let blueprint = Storage.getLaboratoryBlueprint();
+		let blueprint = this.children.blueprint.data.blueprint;
 		let name = (blueprint.getName() == null) ? "Monster" : blueprint.getName();
 		Files.saveJson(name + " (blueprint)", { blueprint: blueprint });
 	}
