@@ -2,6 +2,9 @@
   "name": "giffyglyphs_monster_maker",
   "version": "2.0.2",
   "type": "module",
+  "engines": {
+    "node": "22.x || 24.x"
+  },
   "scripts": {
     "build": "gulp",
     "test": "node --test",
